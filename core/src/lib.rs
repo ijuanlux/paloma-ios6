@@ -67,6 +67,7 @@ static PARA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(
 static CONECTO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// con hora y sin datos: para saber cuantas veces conecta y corta
 fn apunta(x: &str) { eprintln!("{} {x}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)); }
+static MARCHA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 async fn evento(e: Arc<Event>, c: Arc<Client>) {
     let no = match &*e { Event::LoggedOut(l) => Some(format!("sesion cerrada {:?}", l.reason)), Event::ClientOutdated(_) => Some("version vieja".into()), Event::TemporaryBan(b) => Some(format!("bloqueo {:?}", b.code)), Event::ConnectFailure(f) if !f.reason.should_reconnect() => Some(format!("rechazo {:?}", f.reason)), _ => None };
     if let Some(x) = no { apunta(&x); PARA.store(true, std::sync::atomic::Ordering::Relaxed); c.set_auto_reconnect(false); }
@@ -110,14 +111,15 @@ struct Reg; impl log::Log for Reg { fn enabled(&self, m: &log::Metadata) -> bool
 
 /// Arranca el motor (una sola vez) con su base de datos en `ruta`
 #[unsafe(no_mangle)] pub unsafe extern "C" fn paloma_abre(ruta: *const c_char, f: Aviso) -> i32 {
-    if AVISO.set(f).is_err() { return 1 } let ruta = unsafe { cad(ruta) }; let _ = log::set_logger(&Reg); log::set_max_level(log::LevelFilter::Warn);
-    let rt = match tokio::runtime::Builder::new_multi_thread().worker_threads(2).max_blocking_threads(4).enable_all().build() { Ok(r) => RT.get_or_init(|| r), Err(_) => return 2 };
+    // tras una desvinculacion el motor queda parado y se puede volver a abrir sin cerrar la app
+    use std::sync::atomic::Ordering::SeqCst; if MARCHA.swap(true, SeqCst) { return 1 } PARA.store(false, SeqCst); let _ = AVISO.set(f); let ruta = unsafe { cad(ruta) }; let _ = log::set_logger(&Reg); log::set_max_level(log::LevelFilter::Warn);
+    let rt = if let Some(r) = RT.get() { r } else { match tokio::runtime::Builder::new_multi_thread().worker_threads(2).max_blocking_threads(4).enable_all().build() { Ok(r) => RT.get_or_init(|| r), Err(_) => { MARCHA.store(false, SeqCst); return 2 } } };
     rt.spawn(async move { let mut espera = 5u64; loop {
-        let s = match SqliteStore::open(&ruta).await { Ok(s) => s, Err(e) => { di(json!({"q": "error", "x": format!("No puedo abrir los datos: {e}")})); return } };
+        let s = match SqliteStore::open(&ruta).await { Ok(s) => s, Err(e) => { di(json!({"q": "error", "x": format!("No puedo abrir los datos: {e}")})); MARCHA.store(false, SeqCst); di(json!({"q": "quieto"})); return } };
         let p = DevicePropsOverride::new().with_os("iPad 2 (Paloma)").with_platform_type(wa::device_props::PlatformType::DESKTOP);
         use EventKind as K; let b = Bot::builder().with_backend(s).with_device_props(p).with_wanted_pre_key_count(100).with_presence_policy(whatsapp_rust::PresencePolicy::Manual).on_event_for(&[K::PairingQrCode, K::PairingQrCodesExhausted, K::PairSuccess, K::PairError, K::Connected, K::Disconnected, K::LoggedOut, K::ClientOutdated, K::TemporaryBan, K::ConnectFailure, K::OfflineSyncCompleted, K::Messages, K::UndecryptableMessage, K::Receipt, K::ContactUpdate, K::HistorySync, K::ChatPresence, K::Presence, K::SelfPushNameUpdated, K::PictureUpdate, K::PinUpdate, K::MuteUpdate, K::StarUpdate], evento).build().await;
         match b { Ok(b) => { *CLIENTE.lock().unwrap() = Some(b.client()); b.run().await; *CLIENTE.lock().unwrap() = None; di(json!({"q": "parado"})) } Err(e) => di(json!({"q": "error", "x": format!("El motor no arranca: {e}")})) }
-        use std::sync::atomic::Ordering::Relaxed; if PARA.load(Relaxed) { apunta("parado: no insisto"); return }
+        use std::sync::atomic::Ordering::Relaxed; if PARA.load(Relaxed) { apunta("parado: no insisto"); MARCHA.store(false, SeqCst); di(json!({"q": "quieto"})); return }
         espera = if CONECTO.swap(false, Relaxed) { 5 } else { (espera * 2).min(300) }; apunta("motor parado, espero"); tokio::time::sleep(Duration::from_secs(espera)).await; } }); 0 }
 /// Manda un texto. Contesta con {"q":"mandado","local","id"} o {"q":"nomandado","local"}
 #[unsafe(no_mangle)] pub unsafe extern "C" fn paloma_manda(chat: *const c_char, texto: *const c_char, local: *const c_char, cid: *const c_char, cde: *const c_char, cx: *const c_char) { let (chat, texto, local, cid, cde, cx) = unsafe { (cad(chat), cad(texto), cad(local), cad(cid), cad(cde), cad(cx)) };

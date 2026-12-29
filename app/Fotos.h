@@ -1,0 +1,5 @@
+// Carrete propio (el selector de Apple se cae al cerrarse en este iPad) y galeria para pasar deslizando las fotos de una conversacion
+#import "Medios.h"
+@interface Toma : NSObject { @public id a; NSString *f; BOOL vid; int seg; NSDate *de; } - (UIImage *)cuadrito; - (UIImage *)media; - (UIImage *)grande; - (BOOL)copia:(NSString *)r; - (UIImage *)foto:(int)lado; @end  // a: ALAsset; f: fichero (ensayo)
+@interface Carrete : Capa <UICollectionViewDataSource, UICollectionViewDelegateFlowLayout> { @public NSMutableArray *son; } + (Carrete *)en:(UIView *)v una:(BOOL)u para:(NSString *)n elige:(void (^)(NSArray *tomas))e; - (void)toca:(int)n; - (void)ya; @end  // una: solo una foto, se elige al tocarla
+@interface Galeria : Capa <UIScrollViewDelegate, UICollectionViewDataSource, UICollectionViewDelegate, UIGestureRecognizerDelegate> { @public int i; } + (Galeria *)en:(UIView *)v lista:(NSArray *)l va:(NSString *)id_ nombre:(NSString *(^)(NSDictionary *))n pide:(int (^)(NSDictionary *))p accion:(void (^)(NSString *q, NSDictionary *d))a; - (void)llega:(NSString *)id_ ok:(BOOL)k; - (void)ve:(int)n; @end

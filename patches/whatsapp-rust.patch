@@ -1,0 +1,13 @@
+diff --git a/src/client/lid_pn.rs b/src/client/lid_pn.rs
+index d6d4483..cb0c309 100644
+--- a/src/client/lid_pn.rs
++++ b/src/client/lid_pn.rs
+@@ -1652,7 +1652,7 @@ impl Client {
+     /// [`Self::resolve_dm_wire_jid`] instead, which gates the namespace on
+     /// the account's 1:1-LID-migration state (an unmigrated account's LID
+     /// stanza is 400-nacked by the server).
+-    pub(crate) async fn resolve_encryption_jid(&self, target: &Jid) -> Jid {
++    pub async fn resolve_encryption_jid(&self, target: &Jid) -> Jid {
+         use wacore_binary::Server;
+         let lid_server = match target.server {
+             Server::Pn => Server::Lid,

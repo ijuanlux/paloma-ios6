@@ -1,0 +1,4 @@
+#!/bin/zsh
+# compilador de C para las piezas en C de Rust: siempre armv7 / iOS 6
+a=(); s=0; for x in "$@"; do if ((s)); then s=0; continue; fi; case $x in -arch|-isysroot|-target) s=1;; --target=*|-miphoneos-version-min=*|-mios-version-min=*|-march=*|-mcpu=*|-mfpu=*|-mfloat-abi=*) ;; *) a+=("$x");; esac; done
+exec xcrun clang -target armv7-apple-ios6.0 -isysroot "$(xcrun --sdk iphoneos --show-sdk-path)" -marm -fno-stack-protector -w "${a[@]}"

@@ -2,7 +2,7 @@
 archs: [ armv7 ]
 platform: ios
 install-name: '/System/Library/Frameworks/Foundation.framework/Foundation'
-current-version: 1
+current-version: 993.0
 compatibility-version: 1
 exports:
   - archs: [ armv7 ]

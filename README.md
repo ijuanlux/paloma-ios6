@@ -29,7 +29,7 @@ It does **not** do calls or push notifications: messages arrive while the app is
 Download the `.deb` from [Releases](../../releases), copy it to the iPad and run, as root:
 
 ```sh
-dpkg -i paloma_1.0_iphoneos-arm.deb
+dpkg -i paloma_1.0.1_iphoneos-arm.deb
 ```
 
 Open Paloma and scan the QR code from your phone: WhatsApp › Linked devices › Link a device. To uninstall, unlink from inside the app first, then run `dpkg -r io.github.ijuanlux.paloma`.
@@ -44,7 +44,7 @@ On a Mac with Xcode, [rustup](https://rustup.rs) and `ldid` (`brew install ldid`
 
 ```sh
 scripts/setup.sh    # fetches whatsapp-rust and Opus at pinned versions
-scripts/build.sh    # build/paloma_1.0_iphoneos-arm.deb
+scripts/build.sh    # build/paloma_1.0.1_iphoneos-arm.deb
 ```
 
 | Folder | What's inside |
@@ -61,7 +61,7 @@ scripts/build.sh    # build/paloma_1.0_iphoneos-arm.deb
 
 **No lo hace ni lo respalda WhatsApp ni Meta.** Usar clientes no oficiales va contra sus condiciones y **pueden restringirte o bloquearte la cuenta**. Es cosa tuya.
 
-Hace falta un iPad con **jailbreak** en **iOS 6**; está probado solo en un iPad 2 con iOS 6.1.3. Baja el `.deb` de [Releases](../../releases), instálalo como root con `dpkg -i paloma_1.0_iphoneos-arm.deb`, abre Paloma y escanea el código desde el móvil, en Dispositivos vinculados. Antes, cambia la contraseña de root del iPad: los chats se guardan sin cifrar.
+Hace falta un iPad con **jailbreak** en **iOS 6**; está probado solo en un iPad 2 con iOS 6.1.3. Baja el `.deb` de [Releases](../../releases), instálalo como root con `dpkg -i paloma_1.0.1_iphoneos-arm.deb`, abre Paloma y escanea el código desde el móvil, en Dispositivos vinculados. Antes, cambia la contraseña de root del iPad: los chats se guardan sin cifrar.
 
 ## Licence
 
